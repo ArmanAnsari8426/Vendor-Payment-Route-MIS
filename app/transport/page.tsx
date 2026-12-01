@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -206,7 +206,7 @@ export default function TransportPage() {
           .from("companies")
           .select("id,name,code")
           .eq("workspace_id", member.workspace_id)
-          .eq("is_active", true)
+          .eq("active", true)
           .order("name");
 
         if (cancelled) return;
@@ -289,12 +289,23 @@ export default function TransportPage() {
 
       try {
         if (!schemaProbedRef.current) {
-          // Probe-free defaults keep the dashboard usable before optional Phase 2 migration.
-          // This avoids 400/404 console probes on projects that do not yet have the new columns/table.
-          driverSupportedRef.current = false;
-          overridesSupportedRef.current = false;
-          setHasDriverColumn(false);
-          setCanPersistOverrides(false);
+          const [driverProbe, allocationProbe] = await Promise.all([
+            supabase
+              .from("transport_vendors")
+              .select("driver_name")
+              .limit(1),
+            supabase
+              .from("transport_payment_allocations")
+              .select("id")
+              .limit(1),
+          ]);
+
+          driverSupportedRef.current = !driverProbe.error;
+          overridesSupportedRef.current = !allocationProbe.error;
+
+          setHasDriverColumn(driverSupportedRef.current);
+          setCanPersistOverrides(overridesSupportedRef.current);
+
           schemaProbedRef.current = true;
         }
 
@@ -849,7 +860,7 @@ export default function TransportPage() {
       <div className="transport-login">
         <div className="transport-card">
           <Loader2 className="spin" size={28} />
-          <h1 style={{ marginTop: 14 }}>Loading workspace…</h1>
+          <h1 style={{ marginTop: 14 }}>Loading workspaceâ€¦</h1>
           <p>Session verify ho raha hai.</p>
         </div>
       </div>
@@ -922,7 +933,7 @@ export default function TransportPage() {
           <br />
           Protected by Supabase RLS
           <br />
-          <span style={{ color: "#7186ff" }}>● Workspace connected</span>
+          <span style={{ color: "#7186ff" }}>â— Workspace connected</span>
         </div>
       </aside>
 
@@ -932,7 +943,7 @@ export default function TransportPage() {
             <span className="eyebrow">PRIVATE COMPANY MIS / TRANSPORT</span>
             <h1>Vendor Payment & Route MIS</h1>
             <p>
-              Company-scoped fast loading · Vendor reconciliation · Complete trip & MIS ledger analysis
+              Company-scoped fast loading Â· Vendor reconciliation Â· Complete trip & MIS ledger analysis
             </p>
           </div>
           <div className="header-right-actions">
@@ -1043,7 +1054,7 @@ export default function TransportPage() {
           <div className="loading-card">
             <Loader2 className="spin" size={20} />
             <div>
-              <b>{activeCompany ? `${activeCompany.name} (${activeCompany.code})` : "Company"} data load ho raha hai…</b>
+              <b>{activeCompany ? `${activeCompany.name} (${activeCompany.code})` : "Company"} data load ho raha haiâ€¦</b>
               <span>Sirf selected company ke records fetch kiye ja rahe hain.</span>
             </div>
           </div>
@@ -1104,9 +1115,11 @@ export default function TransportPage() {
         )}
 
         <footer className="transport-footer">
-          <ShieldCheck size={15} /> Private workspace · Supabase Row Level Security · Company-scoped fast queries · Staff view/import; admin controls edits, month replace & allocation reviews.
+          <ShieldCheck size={15} /> Private workspace Â· Supabase Row Level Security Â· Company-scoped fast queries Â· Staff view/import; admin controls edits, month replace & allocation reviews.
         </footer>
       </main>
     </div>
   );
 }
+
+
