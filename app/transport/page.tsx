@@ -206,7 +206,7 @@ export default function TransportPage() {
           .from("companies")
           .select("id,name,code")
           .eq("workspace_id", member.workspace_id)
-          .eq("active", true)
+          .eq("is_active", true)
           .order("name");
 
         if (cancelled) return;
